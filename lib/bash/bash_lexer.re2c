@@ -666,6 +666,8 @@ return_word:
                   if (pch) {
                       struct var *var = calloc(1, sizeof(*var) + ctx->lexer.buf.data.len - 1 /* '=' */ + 2 /* '\0' */);
 
+                      if (var == NULL)
+                          goto skip_assign_var;
                       var->name.str = (void *)(var + 1);
                       memcpy(var->name.str, ctx->lexer.buf.data.str, pch - ctx->lexer.buf.data.str);
                       var->name.len = pch - ctx->lexer.buf.data.str;
@@ -683,6 +685,7 @@ return_word:
                   }
               }
 
+skip_assign_var:
               if (ctx->last_read_token != TOK_WORD && ctx->lexer.buf.data.str) {
                   if (detect_buf_add_char(&ctx->lexer.buf, '\0')) {
                       /* Full buffer: skip NUL-terminated command matching, emit plain WORD. */

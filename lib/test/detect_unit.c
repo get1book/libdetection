@@ -1074,6 +1074,126 @@ Tpt_travs_names_root(void)
     // clang-format on
 }
 
+
+struct finish_stats {
+    unsigned calls;
+    unsigned seen_mask;
+    unsigned last_unfinished;
+    unsigned max_unfinished;
+    unsigned last_by_ctx[8];
+};
+
+static int
+s_record_finish(struct detect *d, unsigned ctxnum, unsigned n_unfinished, void *arg)
+{
+    struct finish_stats *st = arg;
+
+    (void)d;
+    st->calls++;
+    st->last_unfinished = n_unfinished;
+    if (n_unfinished > st->max_unfinished)
+        st->max_unfinished = n_unfinished;
+    if (ctxnum < 8) {
+        st->seen_mask |= (1u << ctxnum);
+        st->last_by_ctx[ctxnum] = n_unfinished;
+    }
+    return (0);
+}
+
+static void
+Tapi_hardening(void)
+{
+    struct detect *d;
+
+    CU_ASSERT_EQUAL(detect_init(), 0);
+    uint32_t types = 0xdeadbeef;
+
+    errno = 0;
+    CU_ASSERT_PTR_NULL(detect_open(NULL));
+    CU_ASSERT_EQUAL(errno, EINVAL);
+    CU_ASSERT_EQUAL(detect_close(NULL), EINVAL);
+    CU_ASSERT_EQUAL(detect_start(NULL), EINVAL);
+    CU_ASSERT_EQUAL(detect_stop(NULL), EINVAL);
+    CU_ASSERT_EQUAL(detect_add_data(NULL, "x", 1, true), EINVAL);
+    CU_ASSERT_EQUAL(detect_get_nctx(NULL), 0);
+    CU_ASSERT_EQUAL(detect_set_options(NULL, "x"), EINVAL);
+    CU_ASSERT_EQUAL(detect_set_finish_cb(NULL, NULL, NULL), EINVAL);
+    CU_ASSERT_PTR_NULL(detect_name(NULL));
+    CU_ASSERT_PTR_NULL(detect_ctx_get_desc(NULL, 0));
+    CU_ASSERT_PTR_NULL(detect_ctx_get_result(NULL, 0));
+    CU_ASSERT_EQUAL(detect_ctx_disable(NULL, 0), EINVAL);
+    CU_ASSERT_EQUAL(detect_ctx_has_attack(NULL, 0), false);
+    types = 0xdeadbeef;
+    CU_ASSERT_EQUAL(detect_has_attack(NULL, &types), false);
+    CU_ASSERT_EQUAL(types, 0);
+
+    const char *parsers[] = {"sqli", "bash", "pt"};
+    for (unsigned i = 0; i < 3; i++) {
+        d = detect_open(parsers[i]);
+        CU_ASSERT_PTR_NOT_NULL_FATAL(d);
+        /* P1-1: out-of-range ctxnum must be rejected before start too. */
+        CU_ASSERT_EQUAL(detect_ctx_disable(d, 999), EINVAL);
+        CU_ASSERT_EQUAL(detect_ctx_disable(d, detect_get_nctx(d)), EINVAL);
+        CU_ASSERT_EQUAL(detect_close(d), 0);
+    }
+
+    d = detect_open("sqli");
+    CU_ASSERT_PTR_NOT_NULL_FATAL(d);
+    CU_ASSERT_EQUAL(detect_has_attack(d, NULL), false);
+    CU_ASSERT_EQUAL(detect_start(d), 0);
+    CU_ASSERT_EQUAL(detect_add_data(d, "union select 1", 14, true), 0);
+    /* NULL attack_types must be tolerated and still return the hit verdict. */
+    CU_ASSERT_EQUAL(detect_has_attack(d, NULL), true);
+    CU_ASSERT_EQUAL(detect_ctx_disable(d, 999), EINVAL);
+    CU_ASSERT_EQUAL(detect_stop(d), 0);
+    CU_ASSERT_EQUAL(detect_close(d), 0);
+    CU_ASSERT_EQUAL(detect_deinit(), 0);
+}
+
+static void
+Tfinish_accounting(void)
+{
+    struct detect *d;
+    struct finish_stats st = {0};
+
+    CU_ASSERT_EQUAL(detect_init(), 0);
+    d = detect_open("bash");
+    unsigned prev_calls = 0;
+    CU_ASSERT_PTR_NOT_NULL_FATAL(d);
+    CU_ASSERT_EQUAL(detect_set_finish_cb(d, s_record_finish, &st), 0);
+    for (unsigned r = 0; r < 3; r++) {
+        memset(&st, 0, sizeof(st));
+        CU_ASSERT_EQUAL(detect_start(d), 0);
+        CU_ASSERT_EQUAL(detect_add_data(d, "cat /etc/passwd", 15, true), 0);
+        CU_ASSERT_EQUAL(detect_stop(d), 0);
+        /* Both bash contexts must have finished with n_unfinished reaching 0
+         * every round, not wrapping unsigned nctx - nctx_finished. */
+        CU_ASSERT(st.seen_mask == 0x3);
+        CU_ASSERT_EQUAL(st.last_unfinished, 0);
+        CU_ASSERT(st.max_unfinished < 2);
+        if (r == 0)
+            prev_calls = st.calls;
+        else
+            CU_ASSERT_EQUAL(st.calls, prev_calls);
+    }
+    CU_ASSERT_EQUAL(detect_close(d), 0);
+
+    /* Pre-start disabled context counts as finished in n_unfinished accounting. */
+    d = detect_open("bash");
+    memset(&st, 0, sizeof(st));
+    CU_ASSERT_PTR_NOT_NULL_FATAL(d);
+    CU_ASSERT_EQUAL(detect_ctx_disable(d, 1), 0);
+    CU_ASSERT_EQUAL(detect_set_finish_cb(d, s_record_finish, &st), 0);
+    CU_ASSERT_EQUAL(detect_start(d), 0);
+    CU_ASSERT_EQUAL(detect_add_data(d, "cat /etc/passwd", 15, true), 0);
+    CU_ASSERT_EQUAL(detect_stop(d), 0);
+    CU_ASSERT(st.seen_mask == 0x1);
+    CU_ASSERT_EQUAL(st.last_by_ctx[0], 0);
+    CU_ASSERT_EQUAL(st.last_unfinished, 0);
+    CU_ASSERT_EQUAL(detect_close(d), 0);
+    CU_ASSERT_EQUAL(detect_deinit(), 0);
+}
+
 int
 main(void)
 {
@@ -1082,6 +1202,8 @@ main(void)
         {"open_after_deinit", Topen_after_deinit},
         {"init_concurrent",   Tinit_concurrent  },
         {"stream_consistency", Tstream_bytestream_consistency},
+        {"api_hardening", Tapi_hardening},
+        {"finish_accounting", Tfinish_accounting},
         CU_TEST_INFO_NULL
     };
     CU_TestInfo sqli_tests[] = {

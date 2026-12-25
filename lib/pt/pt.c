@@ -1,4 +1,6 @@
 #include "pt.h"
+#include <errno.h>
+#include <stdlib.h>
 #include <string.h>
 #include <assert.h>
 
@@ -21,14 +23,27 @@ detect_pt_open(struct detect_parser *parser)
     unsigned i;
 
     detect = malloc(sizeof(*detect));
+    if (detect == NULL)
+        return (NULL);
     detect_instance_init(detect, parser);
     detect->nctx = 1;
     detect->ctxs = malloc(detect->nctx * sizeof(*detect->ctxs));
+    if (detect->ctxs == NULL) {
+        free(detect);
+        return (NULL);
+    }
 
     for (i = 0; i < detect->nctx; i++) {
         struct pt_detect_ctx *ctx;
 
         ctx = calloc(1, sizeof(*ctx));
+        if (ctx == NULL) {
+            while (i > 0)
+                free(detect->ctxs[--i]);
+            free(detect->ctxs);
+            free(detect);
+            return (NULL);
+        }
         ctx->base.desc = (struct detect_ctx_desc *)&pt_ctxs[i].desc;
         ctx->base.res = &ctx->res;
         detect_ctx_result_init(ctx->base.res);
@@ -123,6 +138,8 @@ detect_pt_start(struct detect *detect)
         if (ctx->res.finished)
             continue;
         ctx->pstate = pt_parser_pstate_new();
+        if (ctx->pstate == NULL)
+            return (ENOMEM);
         pt_lexer_init(&ctx->lexer);
         if (detect_pt_push_token(ctx, pt_ctxs[ctx->type].start_tok, NULL) != 0)
             break;
@@ -238,6 +255,8 @@ pt_store_data(struct pt_detect_ctx *ctx, struct pt_token_arg_data *info)
         assert(!(info->flags & PT_VALUE_NEEDFREE));
 
         copy = malloc(info->value.len);
+        if (copy == NULL)
+            return (ENOMEM);
         memcpy(copy, info->value.str, info->value.len);
         info->value.str = copy;
 

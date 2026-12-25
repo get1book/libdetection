@@ -56,10 +56,16 @@ detect_deinit(void)
 struct detect *
 detect_open(const char *parser_name)
 {
-    struct detect_str name = {.str = (char *)parser_name, .len = strlen(parser_name)};
+    struct detect_str name;
     struct detect_parser *parser;
 
-    if ((parser = detect_parser_find(&name)) == NULL)
+    if (parser_name == NULL) {
+        errno = EINVAL;
+        return (NULL);
+    }
+    name.str = (char *)parser_name;
+    name.len = strlen(parser_name);
+    if ((parser = detect_parser_find(&name)) == NULL || parser->open == NULL)
         return (NULL);
 
     return (parser->open(parser));
@@ -68,12 +74,16 @@ detect_open(const char *parser_name)
 const struct detect_str *
 detect_name(struct detect *detect)
 {
+    if (detect == NULL)
+        return (NULL);
     return (&detect->parser->name);
 }
 
 int
 detect_close(struct detect *detect)
 {
+    if (detect == NULL)
+        return (EINVAL);
     if (detect->started)
         detect_stop(detect);
     return (detect->parser->close(detect));
@@ -82,7 +92,7 @@ detect_close(struct detect *detect)
 int
 detect_set_options(struct detect *detect, const char *options)
 {
-    if (detect->started)
+    if (detect == NULL || detect->started)
         return (EINVAL);
 
     if (detect->parser->set_options != NULL)
@@ -94,6 +104,8 @@ detect_set_options(struct detect *detect, const char *options)
 int
 detect_set_finish_cb(struct detect *detect, detect_finish_cb cb, void *arg)
 {
+    if (detect == NULL)
+        return (EINVAL);
     detect->finish_cb = cb;
     detect->finish_cb_arg = arg;
 
@@ -106,11 +118,15 @@ detect_start(struct detect *detect)
     unsigned i;
     int rc;
 
-    if (detect->started)
+    if (detect == NULL || detect->started)
         return (EINVAL);
 
-    for (i = 0; i < detect->nctx; i++)
+    detect->nctx_finished = 0;
+    for (i = 0; i < detect->nctx; i++) {
         detect->ctxs[i]->res->finished = detect->ctxs[i]->res->disabled;
+        if (detect->ctxs[i]->res->finished)
+            detect->nctx_finished++;
+    }
     if (!!(rc = detect->parser->start(detect)))
         return (rc);
 
@@ -123,7 +139,7 @@ detect_stop(struct detect *detect)
 {
     int rc;
 
-    if (!detect->started)
+    if (detect == NULL || !detect->started)
         return (EINVAL);
 
     if (!!(rc = detect->parser->stop(detect)))
@@ -136,13 +152,15 @@ detect_stop(struct detect *detect)
 unsigned
 detect_get_nctx(struct detect *detect)
 {
+    if (detect == NULL)
+        return (0);
     return (detect->nctx);
 }
 
 const struct detect_ctx_desc *
 detect_ctx_get_desc(struct detect *detect, unsigned ctxnum)
 {
-    if (ctxnum >= detect->nctx) {
+    if (detect == NULL || ctxnum >= detect->nctx) {
         errno = EINVAL;
         return (NULL);
     }
@@ -152,7 +170,7 @@ detect_ctx_get_desc(struct detect *detect, unsigned ctxnum)
 int
 detect_ctx_disable(struct detect *detect, unsigned ctxnum)
 {
-    if (detect->started && ctxnum >= detect->nctx)
+    if (detect == NULL || ctxnum >= detect->nctx)
         return (EINVAL);
     detect->ctxs[ctxnum]->res->disabled = true;
     return (0);
@@ -161,7 +179,7 @@ detect_ctx_disable(struct detect *detect, unsigned ctxnum)
 const struct detect_ctx_result *
 detect_ctx_get_result(struct detect *detect, unsigned ctxnum)
 {
-    if (ctxnum >= detect->nctx) {
+    if (detect == NULL || ctxnum >= detect->nctx) {
         errno = EINVAL;
         return (NULL);
     }
@@ -171,7 +189,7 @@ detect_ctx_get_result(struct detect *detect, unsigned ctxnum)
 int
 detect_add_data(struct detect *detect, const void *data, size_t siz, bool fin)
 {
-    if (!detect->started || (data == NULL && siz != 0))
+    if (detect == NULL || !detect->started || (data == NULL && siz != 0))
         return (EINVAL);
     if (!siz && !fin)
         return (0);
@@ -181,6 +199,8 @@ detect_add_data(struct detect *detect, const void *data, size_t siz, bool fin)
 int
 detect_instance_init(struct detect *detect, struct detect_parser *parser)
 {
+    if (detect == NULL || parser == NULL)
+        return (EINVAL);
     memset(detect, 0, sizeof(*detect));
     detect->parser = parser;
 
@@ -190,6 +210,8 @@ detect_instance_init(struct detect *detect, struct detect_parser *parser)
 int
 detect_ctx_result_init(struct detect_ctx_result *res)
 {
+    if (res == NULL)
+        return (EINVAL);
     memset(res, 0, sizeof(*res));
     RB_INIT(&res->stat_by_flags);
     STAILQ_INIT(&res->datas);
@@ -201,6 +223,9 @@ detect_ctx_result_deinit(struct detect_ctx_result *res)
 {
     struct detect_data *data;
     struct detect_flag_stat *fs, *fs_tmp;
+
+    if (res == NULL)
+        return (EINVAL);
 
     WRB_FOREACH_PDFS (fs, detect_flag_stat_tree, &res->stat_by_flags, fs_tmp) {
         struct detect_token_stat *ts, *ts_tmp;
@@ -227,10 +252,15 @@ detect_ctx_result_store_token(
     struct detect_flag_stat *fs;
     struct detect_token_stat *ts;
 
+    if (res == NULL || flag == NULL || name == NULL)
+        return (EINVAL);
+
     if ((fs = WRB_FIND(detect_flag_stat_tree, &res->stat_by_flags, flag)) != NULL) {
         fs->count++;
     } else {
         fs = calloc(1, sizeof(*fs) + flag->len + 1);
+        if (fs == NULL)
+            return (ENOMEM);
 
         fs->flag_name.str = (void *)(fs + 1);
         memcpy(fs->flag_name.str, flag->str, flag->len);
@@ -244,6 +274,8 @@ detect_ctx_result_store_token(
         ts->count++;
     } else {
         ts = calloc(1, sizeof(*ts) + name->len + 1);
+        if (ts == NULL)
+            return (ENOMEM);
 
         ts->token_name.str = (void *)(ts + 1);
         memcpy(ts->token_name.str, name->str, name->len);
@@ -261,7 +293,11 @@ detect_ctx_result_store_data(
 {
     struct detect_data *dd;
 
+    if (res == NULL || kind == NULL || value == NULL)
+        return (EINVAL);
     dd = malloc(sizeof(*dd) + kind->len + 1);
+    if (dd == NULL)
+        return (ENOMEM);
     dd->kind.str = (void *)(dd + 1);
     memcpy(dd->kind.str, kind->str, kind->len);
     dd->kind.len = kind->len;
@@ -278,7 +314,7 @@ detect_ctx_has_attack(struct detect *detect, unsigned ctxnum)
 {
     struct detect_ctx *ctx;
 
-    if (ctxnum >= detect->nctx)
+    if (detect == NULL || ctxnum >= detect->nctx)
         return (false);
     ctx = detect->ctxs[ctxnum];
     if (ctx->res->disabled || !ctx->res->finished)
@@ -299,21 +335,26 @@ detect_ctx_has_attack(struct detect *detect, unsigned ctxnum)
 bool
 detect_has_attack(struct detect *detect, uint32_t *attack_types)
 {
-    unsigned i;
+    uint32_t types = 0;
 
-    *attack_types = 0;
-    for (i = 0; i < detect->nctx; i++) {
-        struct detect_ctx *ctx;
+    if (detect != NULL) {
+        unsigned i;
 
-        if (!detect_ctx_has_attack(detect, i))
-            continue;
+        for (i = 0; i < detect->nctx; i++) {
+            struct detect_ctx *ctx;
 
-        ctx = detect->ctxs[i];
-        if (ctx->desc->rce)
-            (*attack_types) |= DETECT_ATTACK_RCE;
-        else
-            (*attack_types) |= DETECT_ATTACK_INJ;
+            if (!detect_ctx_has_attack(detect, i))
+                continue;
+
+            ctx = detect->ctxs[i];
+            if (ctx->desc->rce)
+                types |= DETECT_ATTACK_RCE;
+            else
+                types |= DETECT_ATTACK_INJ;
+        }
     }
+    if (attack_types != NULL)
+        *attack_types = types;
 
-    return (!!(*attack_types));
+    return (!!types);
 }

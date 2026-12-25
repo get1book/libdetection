@@ -28,8 +28,9 @@ static int
 s_detect_parser_load(struct detect_parser *parser)
 {
     struct detect_parser_info *pi;
+    bool inited = false;
 
-    if (parser->name.str == NULL)
+    if (parser == NULL || parser->name.str == NULL)
         return (EINVAL);
     if (WRB_FIND(detect_parser_tree, &detect_parsers, &parser->name) != NULL)
         return (EINVAL);
@@ -38,8 +39,14 @@ s_detect_parser_load(struct detect_parser *parser)
 
         if (!!(rc = parser->init()))
             return (rc);
+        inited = true;
     }
     pi = calloc(1, sizeof(*pi));
+    if (pi == NULL) {
+        if (inited && parser->deinit != NULL)
+            parser->deinit();
+        return (ENOMEM);
+    }
     pi->parser = parser;
     pi->name = parser->name;
     RB_INSERT(detect_parser_tree, &detect_parsers, pi);
@@ -82,6 +89,8 @@ detect_parser_find(struct detect_str *name)
 {
     struct detect_parser_info *pi;
 
+    if (name == NULL || name->str == NULL)
+        return (NULL);
     if ((pi = WRB_FIND(detect_parser_tree, &detect_parsers, name)) == NULL)
         return (NULL);
     return (pi->parser);
@@ -92,6 +101,8 @@ detect_parser_list(const struct detect_str **name)
 {
     struct detect_parser_info *pi;
 
+    if (name == NULL)
+        return (NULL);
     pi = RB_MIN(detect_parser_tree, &detect_parsers);
     if (pi == NULL)
         return (NULL);
@@ -104,6 +115,8 @@ detect_parser_list_next(void *ctx, const struct detect_str **name)
 {
     struct detect_parser_info *pi = ctx;
 
+    if (name == NULL || pi == NULL)
+        return (NULL);
     pi = RB_NEXT(detect_parser_tree, &detect_parsers, pi);
     if (pi == NULL)
         return (NULL);

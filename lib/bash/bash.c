@@ -1,4 +1,6 @@
 #include "bash.h"
+#include <stdlib.h>
+#include <errno.h>
 #include <string.h>
 #include <assert.h>
 
@@ -28,14 +30,27 @@ detect_bash_open(struct detect_parser *parser)
     unsigned i;
 
     detect = malloc(sizeof(*detect));
+    if (detect == NULL)
+        return (NULL);
     detect_instance_init(detect, parser);
     detect->nctx = BASH_CTX_LAST;
     detect->ctxs = malloc(detect->nctx * sizeof(*detect->ctxs));
+    if (detect->ctxs == NULL) {
+        free(detect);
+        return (NULL);
+    }
 
     for (i = 0; i < detect->nctx; i++) {
         struct bash_detect_ctx *ctx;
 
         ctx = calloc(1, sizeof(*ctx));
+        if (ctx == NULL) {
+            while (i > 0)
+                free(detect->ctxs[--i]);
+            free(detect->ctxs);
+            free(detect);
+            return (NULL);
+        }
         ctx->base.desc = (struct detect_ctx_desc *)&bash_ctxs[i].desc;
         ctx->base.res = &ctx->res;
         detect_ctx_result_init(ctx->base.res);
@@ -76,6 +91,9 @@ bash_lexer_init(struct bash_detect_lexer_ctx *lexer)
     RB_INIT(&lexer->vars);
 
     struct var *var = calloc(1, sizeof(*var));
+
+    if (var == NULL)
+        return;
     var->name.str = "IFS";
     var->name.len = 3;
     var->val.str = " ";
@@ -145,6 +163,8 @@ detect_bash_start(struct detect *detect)
         if (ctx->res.finished)
             continue;
         ctx->pstate = bash_parser_pstate_new();
+        if (ctx->pstate == NULL)
+            return (ENOMEM);
         ctx->last_read_token = '\n';
         ctx->token_before_that = 0;
         bash_lexer_init(&ctx->lexer);

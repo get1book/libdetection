@@ -8,6 +8,18 @@
 #include <wallarm/tree.h>
 #include <sys/queue.h>
 
+/*
+ * Threading and lifecycle contract:
+ *  - detect_init() must be called once (before spawning threads or calling
+ *    detect_open()). detect_deinit() may only be called after all worker threads
+ *    have stopped using the library and all handles are closed: internal parser
+ *    registry lookup (detect_open) is not synchronized against deinit().
+ *  - A single struct detect * handle is NOT thread-safe: do not call start /
+ *    add_data / stop / result getters on the same handle from multiple threads
+ *    concurrently. Distinct handles may be used concurrently once detect_init()
+ *    has completed. detect_init()/detect_deinit() themselves are mutex-protected
+ *    against concurrent init/deinit calls only.
+ */
 int
 detect_init(void);
 int

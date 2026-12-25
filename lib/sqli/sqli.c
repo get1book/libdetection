@@ -1,4 +1,5 @@
 #include "sqli.h"
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -51,14 +52,27 @@ detect_sqli_open(struct detect_parser *parser)
     unsigned i;
 
     detect = malloc(sizeof(*detect));
+    if (detect == NULL)
+        return (NULL);
     detect_instance_init(detect, parser);
 
     detect->nctx = SQLI_CTX_LAST;
     detect->ctxs = malloc(detect->nctx * sizeof(*detect->ctxs));
+    if (detect->ctxs == NULL) {
+        free(detect);
+        return (NULL);
+    }
     for (i = 0; i < detect->nctx; i++) {
         struct sqli_detect_ctx *ctx;
 
         ctx = calloc(1, sizeof(*ctx));
+        if (ctx == NULL) {
+            while (i > 0)
+                free(detect->ctxs[--i]);
+            free(detect->ctxs);
+            free(detect);
+            return (NULL);
+        }
         ctx->base.desc = (struct detect_ctx_desc *)&sqli_ctxs[i].desc;
         ctx->base.res = &ctx->res;
         detect_ctx_result_init(ctx->base.res);
@@ -169,6 +183,8 @@ detect_sqli_start(struct detect *detect)
             continue;
 
         ctx->pstate = sqli_parser_pstate_new();
+        if (ctx->pstate == NULL)
+            return (ENOMEM);
         sqli_lexer_init(&ctx->lexer);
         if (detect_sqli_push_token(ctx, sqli_ctxs[ctx->type].start_tok, NULL) != 0)
             break;
