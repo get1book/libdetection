@@ -719,7 +719,12 @@ return_word:
                       if (!start)
                           break;
 
-                      char *end = memrchr(start, '}', s_len);
+                      /* memrchr searches the first n bytes starting at start,
+                       * so n must be the remaining length from start to s_end,
+                       * not the full buffer length s_len. Otherwise it can read
+                       * past s_end, return a '}' pointer beyond the string and
+                       * make the length argument of the move below negative. */
+                      char *end = memrchr(start, '}', (size_t)(s_end - start));
                       if (!end)
                           break;
 
@@ -728,8 +733,8 @@ return_word:
                           break;
 
                       // Shift first param to the left (overwrite leftmost curly brace):
-                      memmove(start, start + 1, pch - (start + 1));
-                      memcpy(pch - 1, end + 1, s_end - (end + 1) + 1);
+                      memmove(start, start + 1, (size_t)(pch - (start + 1)));
+                      memmove(pch - 1, end + 1, (size_t)(s_end - (end + 1) + 1));
                       ctx->lexer.buf.data.len =
                           pch - 1 + (s_end - (end + 1)) - ctx->lexer.buf.data.str;
                   }
