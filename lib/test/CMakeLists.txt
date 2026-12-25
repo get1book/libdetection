@@ -5,5 +5,6 @@ set (UNIT_SOURCES
 set (UNIT_TARGET "unit")
 
 add_executable(${UNIT_TARGET} ${UNIT_SOURCES})
-target_link_libraries(${UNIT_TARGET} ${TARGET} cunit ${CMAKE_THREAD_LIBS_INIT})
+target_include_directories(${UNIT_TARGET} PRIVATE ${CUNIT_INCLUDE_DIR})
+target_link_libraries(${UNIT_TARGET} ${TARGET} ${CUNIT_LIBRARY} ${CMAKE_THREAD_LIBS_INIT})
 add_test(NAME ${UNIT_TARGET} COMMAND ${UNIT_TARGET})

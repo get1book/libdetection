@@ -1,0 +1,10 @@
+/* Anonymous linker version script: export public API (plus unit-test lexer entry
+ * point) and keep internal parser/lexer/tree symbols private without changing
+ * symbol version ABI. */
+{
+  global:
+    detect_*;
+    bash_lexer_test;
+  local:
+    *;
+};

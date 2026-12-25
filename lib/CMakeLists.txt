@@ -65,6 +65,12 @@ if (ENABLE_SHARED)
     VERSION ${TARGET_VERSION_FULL}
     SOVERSION ${TARGET_VERSION}
   )
+  # Anonymous version script: restrict dynamic exports without adding symbol versions.
+  set_target_properties(${SHARED_TARGET} PROPERTIES
+    LINK_FLAGS "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/libdetection.map"
+  )
+  set_property(TARGET ${SHARED_TARGET} APPEND PROPERTY
+    LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/libdetection.map")
 endif()
 if (ENABLE_STATIC)
   add_library(${STATIC_TARGET} STATIC ${OBJ_TARGETS})
@@ -76,4 +82,12 @@ install(TARGETS ${LIB_TARGETS}
         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(DIRECTORY ../include/detect DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
-add_subdirectory(test)
+if(BUILD_TESTING)
+  find_path(CUNIT_INCLUDE_DIR CUnit/Basic.h)
+  find_library(CUNIT_LIBRARY cunit)
+  if(CUNIT_INCLUDE_DIR AND CUNIT_LIBRARY)
+    add_subdirectory(test)
+  else()
+    message(WARNING "CUnit headers/library not found: skipping unit tests (use -DBUILD_TESTING=OFF to build library only)")
+  endif()
+endif()

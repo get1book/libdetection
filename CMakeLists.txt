@@ -1,5 +1,4 @@
-cmake_minimum_required (VERSION 2.8.8 FATAL_ERROR)
-cmake_policy (VERSION 2.8)
+cmake_minimum_required (VERSION 3.5...3.15)
 
 project (PoC-Detect C)
 
@@ -12,9 +11,9 @@ endif()
 set (CMAKE_C_FLAGS "-Wall -std=gnu99 -fno-omit-frame-pointer ${CMAKE_C_FLAGS}")
 
 set(CMAKE_C_FLAGS_DEBUG          "-O0 -g")
-set(CMAKE_C_FLAGS_MINSIZEREL     "-O2")
+set(CMAKE_C_FLAGS_MINSIZEREL     "-O2 -DNDEBUG")
 set(CMAKE_C_FLAGS_RELWITHDEBINFO "-O2 -g")
-set(CMAKE_C_FLAGS_RELEASE        "-O2 -g")
+set(CMAKE_C_FLAGS_RELEASE        "-O3 -DNDEBUG")
 
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake/modules/")
 

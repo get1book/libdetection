@@ -7,30 +7,32 @@ Does not require attacks samples to learn.
 
 ## Requirements
 
-- cmake
-- cunit
+- cmake (>= 3.5; CMake 4 works without extra policy flags)
+- cunit (optional if configuring with `-DBUILD_TESTING=OFF`)
 - bison
 - re2c
 - [libwallarmmisc](https://github.com/wallarm/libwallarmmisc)
 
 ## Installation
 
-To build, run
+To build with CMake (`Release` defaults to `-O3 -DNDEBUG`):
 
 ```sh
-$ ./config
+$ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+$ cmake --build build -j$(nproc)
 ```
-or, to build with optimizations
+
+The bundled `./config` wrapper also configures into `build/` (e.g. `./config -DCMAKE_BUILD_TYPE=Release`).
+
+To run unit tests (CUnit required):
 
 ```sh
-$ CFLAGS="-Ofast -mtune=native -march=native" ./configure
+$ ctest --test-dir build --output-on-failure
 ```
 
-then run make
-
-```sh
-$ make -C build
-```
+If CUnit is not installed, pass `-DBUILD_TESTING=OFF` to build only the library
+(otherwise CMake prints a warning and skips tests automatically). Avoid `-Ofast`
+and `-march=native` for binaries that will run on other hosts' CPUs.
 
 After that, you will get
 
