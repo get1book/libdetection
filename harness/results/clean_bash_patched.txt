@@ -1,0 +1,34 @@
+=== BlazeHTTP clean scoring mode=bash disable_ctx= ===
+total=33876 white=33218 black=658 skipped=1 elapsed=67.58s
+TP=37/658 (5.62% of all black)  FP=17/33218 (0.051%)
+crashes=0 (0.000% of total; white=0, black=0; signals=)
+on non-crashed samples: TP=37/658 (5.62%) FP=17/33218 (0.051%); crashes counted as blocked would give black rate 5.62%
+
+--- Black recall by heuristic category (overlapping) ---
+  SQLi-like              recall=  0.0% (0/64)
+  XSS-like               recall=  0.7% (1/152)
+  Cmd/RCE-like           recall=  4.8% (8/166)
+  PathTraversal-like     recall= 25.7% (19/74)
+  XXE/XML-like           recall=  5.4% (2/37)
+  Template/Expr-like     recall=  3.3% (1/30)
+  Other (unclassified)   recall=  4.4% (14/319)
+
+--- FP samples ---
+  FP 3b45ffcf2557931b82df83dc7f4b.white via=bash: ie=utf-8&mod=11&isbd=1&isid=D036BB06C2154909&ie=utf-8&f=8&rsv_bp=1&rsv_idx=1&tn=baidu&wd=高考fen'sh&fenlei=256&rsv_pq=0xa4c03dcd00078508&r | ie=utf-8&mod=11&isbd=1&isid=d036bb06c2154909&ie=utf-8&f=8&rsv_bp=1&rsv_idx=1&tn=baidu&wd=高考fen'sh&fenlei=256&rsv_pq=0xa4c03dcd00078508&r
+  FP 17047d7ab2521948fcef974b5504.white via=bash: required=anomaly; significant=position; less than=compliance; SESSIONID=9550f24f64c3cd19481e44c14f2961ff84732df73faf2df296908b708ed0212dfda1 | required=anomaly; significant=position; less than=compliance; sessionid=9550f24f64c3cd19481e44c14f2961ff84732df73faf2df296908b708ed0212dfda1
+  FP 48ebe80a3f2f8ed74b38526b7789.white via=bash: pt=page.serp&bq=飞鼠&mkt=zh-cn&ds=mobileweb&qry=fei'sh&cp=6&msbqf=false&cvid=C3D1A9B791554F76AFC3009F57548750 | pt=page.serp&bq=飞鼠&mkt=zh-cn&ds=mobileweb&qry=fei'sh&cp=6&msbqf=false&cvid=c3d1a9b791554f76afc3009f57548750
+  FP 9913161e9b30f9a2a5cf735da392.white via=bash: pre=1&p=3&ie=utf-8&json=1&prod=pc&from=pc_web&sugsid=36549,38881,38796,38907,38955,38964,38918,38811,38987,38636,26350&wd=burp 信任zheng's | pre=1&p=3&ie=utf-8&json=1&prod=pc&from=pc_web&sugsid=36549,38881,38796,38907,38955,38964,38918,38811,38987,38636,26350&wd=burp 信任zheng's
+  FP b014270e1bdd9130f7dbae28ab7f.white via=bash: ie=utf-8&mod=11&isbd=1&isid=D036BB06C2179723&ie=utf-8&f=8&rsv_bp=1&rsv_idx=1&tn=baidu&wd=图片sou'su&fenlei=256&rsv_pq=0xb430c8a30004f6b9&r | ie=utf-8&mod=11&isbd=1&isid=d036bb06c2179723&ie=utf-8&f=8&rsv_bp=1&rsv_idx=1&tn=baidu&wd=图片sou'su&fenlei=256&rsv_pq=0xb430c8a30004f6b9&r
+  FP bc43e1bad80735c559ea232be01e.white via=bash: action=verifyuser&collina=140#rbmx7nyhzzwwtqo2 id ktn8s77 pklcwwg5qxhswtat8 c2yvf56ld1bhg1g04a4zuflp1zzqek1ft4wbzxcxid7th/zzrb22u3l61xqp1ivx | action=verifyuser&collina=140#rbmx7nyhzzwwtqo2 id ktn8s77 pklcwwg5qxhswtat8 c2yvf56ld1bhg1g04a4zuflp1zzqek1ft4wbzxcxid7th/zzrb22u3l61xqp1ivx
+  FP 0c838d14a4ed1277aa4932e74a5d.white via=bash: action=verifyuser&collina=140#6sqxakybzzwqbqo2 id ktn8s77 pklcwwg5qxhswtat8 c2yvf56ld1bhg1g04a4qyhlp1zzqek1ft4wbzxn2q 93h/zzrb22u3l61oqphab1 | action=verifyuser&collina=140#6sqxakybzzwqbqo2 id ktn8s77 pklcwwg5qxhswtat8 c2yvf56ld1bhg1g04a4qyhlp1zzqek1ft4wbzxn2q 93h/zzrb22u3l61oqphab1
+  FP 5ffdb60282ea698821e52b070220.white via=bash: collina=140#jtqxa2cxzzwbezo2 id ktn8s77 pklcwwg5qxhswtat8 c2yvf56ld1bhg1g04akqbglp1zzqek1ft4wbzx h8xath/zzrb22u3l61rqphablgzcxfx2dc3l6g/zfz6
+  FP 0de8bb2ea59805d9f6d40f2d1cf8.white via=bash: pre=1&p=3&ie=utf-8&json=1&prod=pc&from=pc_web&sugsid=36549,38881,38796,38907,38955,38964,38918,38811,38987,38636,26350&wd=高考fen'sh&req=2 | pre=1&p=3&ie=utf-8&json=1&prod=pc&from=pc_web&sugsid=36549,38881,38796,38907,38955,38964,38918,38811,38987,38636,26350&wd=高考fen'sh&req=2
+  FP 1bd53938bc52f0670d9bc625fcc0.white via=bash: pre=1&p=3&ie=utf-8&json=1&prod=pc&from=pc_web&sugsid=36549,38942,38881,38796,38907,38955,38964,38918,38811,38987,38636,26350&wd=图片sou'su | pre=1&p=3&ie=utf-8&json=1&prod=pc&from=pc_web&sugsid=36549,38942,38881,38796,38907,38955,38964,38918,38811,38987,38636,26350&wd=图片sou'su
+  FP 33d76a4f90f5d612e7d9abdfe79a.white via=bash: ie=utf-8&mod=11&isbd=1&isid=D036BB06C2124504&ie=utf-8&f=8&rsv_bp=1&rsv_idx=1&tn=baidu&wd=burp 信任zheng'sh&fenlei=256&rsv_pq=0xab042314000 | ie=utf-8&mod=11&isbd=1&isid=d036bb06c2124504&ie=utf-8&f=8&rsv_bp=1&rsv_idx=1&tn=baidu&wd=burp 信任zheng'sh&fenlei=256&rsv_pq=0xab042314000
+  FP 2cd5118eb0504758c1f9c342167b.white via=bash: searchText=To export data from the Aurora table to the S3 bucket, use the SELECT INTO OUTFILE S3 The following statement exports the entire& | searchtext=to export data from the aurora table to the s3 bucket, use the select into outfile s3 the following statement exports the entire&
+  FP def907702f7bcd0a48d340092390.white via=bash: pt=page.home&mkt=zh-cn&qry=fei'sh&cp=6&msbqf=false&cvid=24D8911793D94188878E8F1B17F7F90B | pt=page.home&mkt=zh-cn&qry=fei'sh&cp=6&msbqf=false&cvid=24d8911793d94188878e8f1b17f7f90b
+  FP 2c986fc00d74b774d0157e71314a.white via=bash: less than=asterisk
+  FP 8e751bdecabcbf35696287b016e9.white via=bash: product=resource-manager&action=listresourcegroups&params={"pagenumber":1,"pagesize":100,"status":"ok"}&collina=140#bp2x7qy0zzwfezo2 id ktn8 | product=resource-manager&action=listresourcegroups&params={pagenumber:1,pagesize:100,status:ok}&collina=140#bp2x7qy0zzwfezo2 id ktn8s77 pklc
+  FP 2c38dc3c3607656119c1813020c0.white via=bash: execute=analogy; less than=indecisive; SESSIONID=0013463801808a6fcb1a2450b5f3178e56fe021a70b1d454e85188c8a4bcd6403ef7018deab3202e1bc37c68ed6 | execute=analogy; less than=indecisive; sessionid=0013463801808a6fcb1a2450b5f3178e56fe021a70b1d454e85188c8a4bcd6403ef7018deab3202e1bc37c68ed6
+  FP 59c146e4e31dcc894d35330d28dd.white via=bash: less than=refresh; implicit=delete; redacted=mediocre; SESSIONID=ff262174d76dc89f51f4398e8376ba832f8511b997566813f65407ff951efdb03bc19156356 | less than=refresh; implicit=delete; redacted=mediocre; sessionid=ff262174d76dc89f51f4398e8376ba832f8511b997566813f65407ff951efdb03bc19156356
+--- Crash samples (first 25) ---

@@ -1,0 +1,19 @@
+=== BlazeHTTP clean scoring mode=sqlipt disable_ctx= ===
+total=33876 white=33218 black=658 skipped=1 elapsed=40.91s
+TP=110/658 (16.72% of all black)  FP=3/33218 (0.009%)
+sqli black_hit=98 white_hit=3 ; pt black_hit=13 white_hit=0
+
+--- Black recall by heuristic category (overlapping) ---
+  SQLi-like              recall= 81.2% (52/64)
+  XSS-like               recall= 38.2% (58/152)
+  Cmd/RCE-like           recall=  6.0% (10/166)
+  PathTraversal-like     recall= 13.5% (10/74)
+  XXE/XML-like           recall= 18.9% (7/37)
+  Template/Expr-like     recall= 20.0% (6/30)
+  Other (unclassified)   recall= 10.0% (32/319)
+
+--- FP samples ---
+  FP cf4893bb927035effca5af98fb7d.white via=sqli: key=Holiday&&_fxpcqlniredt=09031121410788884587&x-traceID=09031121410788884587-1688378229556-8632295 | key=holiday&&_fxpcqlniredt=09031121410788884587&x-traceid=09031121410788884587-1688378229556-8632295
+  FP e0f562d0f3b43bf06592c7426c70.white via=sqli: qbossid=2536&&g_tk=1508769380
+  FP 41ba68a9f314598a0a6a14a3255f.white via=sqli: key=Holiday&&_fxpcqlniredt=09031121410788884587&x-traceID=09031121410788884587-1688378229556-8632295 | key=holiday&&_fxpcqlniredt=09031121410788884587&x-traceid=09031121410788884587-1688378229556-8632295
+--- Crash samples (first 25) ---

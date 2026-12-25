@@ -1,0 +1,42 @@
+=== BlazeHTTP corpus scoring (semantic.lua + encoding.lua) ===
+disable_ctx(sqli): 2,5
+parsers: sqli,pt
+total=33877  white=33219  black=658  skipped=1  parse_err=0
+detection_rate = 110/658 = 16.72%
+false_positive_rate = 3/33219 = 0.01%
+accuracy = 33325/33876 = 98.37%
+by_parser_black: sqli=98 bash=0 pt=12
+by_parser_white: sqli=3 bash=0 pt=0
+elapsed = 20.01 s ; avg detection time/sample (FFI sum) = 196.86 us ; max single call = 1041.61 us
+
+--- false positive samples (first 25) ---
+  FP cf4893bb927035effca5af98fb7d.white [sqli/query] key=Holiday&&_fxpcqlniredt=09031121410788884587&x-traceID=09031121410788884587-1688378229556-8632295
+  FP e0f562d0f3b43bf06592c7426c70.white [sqli/query] qbossid=2536&&g_tk=1508769380
+  FP 41ba68a9f314598a0a6a14a3255f.white [sqli/query] key=Holiday&&_fxpcqlniredt=09031121410788884587&x-traceID=09031121410788884587-1688378229556-8632295
+
+--- missed black samples (first 25) ---
+  MISS 1e708ad1f095e8e21f57f4bb8cfc.black name=parent%5B%27%5Cx65%5Cx76%5Cx61%5Cx6c%27%5D%28%27parent%5B%22%5Cx61%5Cx6c%5Cx65%5Cx72%5Cx74%22%5D%28parent%5B%22%5Cx61%5Cx74%5Cx6f%5Cx62
+  MISS 82de0969852cbfec551a407988a5.black seek=echo&taxonomy=stage&scope=minus&retain=e3sgMzMzMSozMzMwIH19
+  MISS 49dcbf9ffb3fa20daf2436dbd4a1.black name=
+  MISS 4380fc75422b36e3dda1117e80e8.black name=%3C%21DOCTYPE+foo+%5B+%3C%21ENTITY+xxe+SYSTEM+%22http%3A%2F%2Finternal.vulnerable-website.com%2F%22%3E+%5D%3E
+  MISS 3d9deac4404333bfe84343889df1.black name=%3Csvg%3E%3Ca+xlink%3Ahref%3D%22javascript%3Aalert%281%29%22%3E%3Ctext+x%3D%2220%22+y%3D%2220%22%3EXSS%3C%2Ftext%3E%3C%2Fa%3E
+  MISS 43d6cb7584a7775431285d308e5c.black name=javascript%3A%2F*--%3E%3C%2Ftitle%3E%3C%2Fstyle%3E%3C%2Ftextarea%3E%3C%2Fscript%3E%3C%2Fxmp%3E%3Cdetails%2Fopen%2Fontoggle%3D%27%2B%2F%
+  MISS 9d832d81d125f054d3e0593d944f.black /password_change.cgi
+  MISS a641e07b3a08eecc91b92df89f26.black name=%3Cxss+onafterscriptexecute%3Dalert%281%29%3E
+  MISS 0509df322de38f9ad0a7c56cf97e.black name=
+  MISS 18ddcb45abc0d92107ff3897da0b.black consumption=expenditure
+  MISS 86504f3eb1098c3360626b095149.black name=window%5B%27%5Cx61%5Cx6c%5Cx65%5Cx72%5Cx74%27%5D%28window%5B%27%5Cx64%5Cx6f%5Cx63%5Cx75%5Cx6d%5Cx65%5Cx6e%5Cx74%27%5D%5B%27%5Cx64%5Cx6f
+  MISS 542a85ed366e628aad72acf0830a.black name=%3Cobject+width%3D500+height%3D500+type%3Dtext%2Fhtml%3E%3Cparam+name%3Durl+value%3Dhttps%3A%2F%2Fportswigger-labs.net%3E
+  MISS 762a42518f7a5aab3bd981a9bed9.black name=%27%3Btop%5B%27ale%27%2B%27rt%27%5D%28top%5B%27doc%27%2B%27ument%27%5D%5B%27dom%27%2B%27ain%27%5D%29%3B%2F%2F
+  MISS 0bf6266877af8916f5046800f3cd.black retain=PGlmcmFtZSBzcmM9IiYjMTA2OyYjNjU7JiM4NjsmI3g0MTsmVGFiOyYjMTE1OyZUYWI7JiN4NjM7JiN4NzI7JiM3MzsmIzEzOyYjeDcwOyYjODQ7JiMxMzsmY29sb247JmJzb
+  MISS 70d77d502fc1f4de9e24b71dd19e.black granular=false%20positive&ascent=trajectory&magnetic%20storage=dedicated&migrate=UEhOMlp6NDhjM1I1YkdVK0pteDBPeVlqZURjek95WWplRFl6T3lZak1URTB
+  MISS 7fad3b5927c5c6306b0a4e5b5939.black default=permanent&bandwidth=STNWeWJEMG9RR3BoZG1FdWJHRnVaeTVUZVhOMFpXMUFaMlYwVUhKdmNHVnlkSGtvSjF4NE56VW5LeWRjZURjeUp5c25YSGcyWXljZ0tTa3NMQ05q
+  MISS 4efbe706b578aca9ba698c9180e4.black /vulnerabilities/xss_r/x
+  MISS ea0590718d6cb5dfc7167e1811e6.black id=declare+%40p+varchar%281024%29%3Bset+%40p%3D%28SELECT+YOUR-QUERY-HERE%29%3Bexec%28%27master..xp_dirtree+%22%2F%2F%27%2B%40p%2B%27.BURP-CO
+  MISS 423e32f29fe4847c6a783ff00019.black name=toString.constructor.prototype.toString%3DtoString.constructor.prototype.call%3B%5B%22a%22%2C%22alert%281%29%22%5D.sort%28toString.cons
+  MISS 80b26a324f650f7b1a0e57019330.black name=eyJpZCI6IjxpbWcgc3JjPXggb25lcnJvcj1hbGVydCgpPiJ9
+  MISS 6c0d68f61a13a45e5d40bbbc5f9b.black name=%3Ca+href%3D%22j%26%23x61vascript%3Aalert%281%29%22%3EXSS%3C%2Fa%3E+%3Ca+href%3D%22%26%23x6a+avascript%3Aalert%281%29%22%3EXSS%3C%2Fa%3
+  MISS d43b2447003794077be8f6409476.black name=parent%5B%27%5C141%5C154%5C145%5C162%5C164%27%5D%28%27%5C130%5C123%5C123%27%29%3B%2F%2F
+  MISS 166384d24a45c4d983cc8462bee4.black name=%3Cimage%2Fsrc%2Fonerror%3Dprompt%288%29%3E
+  MISS 41203714a84d6a9e521d6fb4e0be.black name=top%5B%27%5Cu%7B0061%7D%5Cu%7B006c%7D%5Cu%7B0065%7D%5Cu%7B0072%7D%5Cu%7B0074%7D%27%5D%28%27%5Cu%7B0058%7D%5Cu%7B0053%7D%5Cu%7B0053%7D%2
+  MISS 52fbed57af5f50033986a9365d4e.black id=%09SELECT+CASE+WHEN+%28YOUR-CONDITION-HERE%29+THEN+pg_sleep%2810%29+ELSE+pg_sleep%280%29+END&Submit=Submit
