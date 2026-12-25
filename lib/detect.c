@@ -171,7 +171,7 @@ detect_ctx_get_result(struct detect *detect, unsigned ctxnum)
 int
 detect_add_data(struct detect *detect, const void *data, size_t siz, bool fin)
 {
-    if (!detect->started)
+    if (!detect->started || (data == NULL && siz != 0))
         return (EINVAL);
     if (!siz && !fin)
         return (0);

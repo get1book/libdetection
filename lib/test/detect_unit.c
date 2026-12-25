@@ -1,4 +1,6 @@
 #include <CUnit/Basic.h>
+#include <errno.h>
+#include <string.h>
 #include <detect/detect.h>
 #include <pthread.h>
 #include <stdlib.h>
@@ -120,6 +122,116 @@ Tinit_concurrent(void)
         CU_ASSERT_EQUAL(detect_deinit(), 0);
     }
     CU_ASSERT_EQUAL(race.failures, 0);
+}
+
+static void
+s_stream_check(
+    const char *parser_name, const unsigned char *data, size_t len,
+    const size_t *steps, size_t nsteps, bool expected)
+{
+    struct detect *detect;
+    size_t pos = 0;
+    uint32_t attack_types = 0;
+
+    CU_ASSERT_PTR_NOT_NULL_FATAL(detect = detect_open(parser_name));
+    CU_ASSERT_EQUAL(detect_start(detect), 0);
+    for (size_t i = 0; i < nsteps; i++) {
+        size_t n = steps[i];
+        bool fin;
+
+        CU_ASSERT_FATAL(n <= len - pos);
+        pos += n;
+        fin = (pos == len);
+        CU_ASSERT_EQUAL(detect_add_data(detect, data + pos - n, n, fin), 0);
+    }
+    CU_ASSERT_EQUAL(detect_has_attack(detect, &attack_types), expected);
+    CU_ASSERT_EQUAL(detect_stop(detect), 0);
+    CU_ASSERT_EQUAL(detect_close(detect), 0);
+}
+
+static void
+Tstream_bytestream_consistency(void)
+{
+    static const char *payloads[] = {
+        "ct''${",
+        "' union select 1--",
+        "1' or '1'='1",
+        "a${IFS}id",
+        "`id`",
+        "x=${PATH:-/bin}/sh",
+        "'; echo ${x:0:1}''",
+        "select 1 from t where a='b''c'${x}",
+        "/../../etc/passwd",
+    };
+    const char *parsers[] = {"sqli", "bash", "pt"};
+
+    CU_ASSERT_EQUAL(detect_init(), 0);
+    for (size_t p = 0; p < sizeof(parsers) / sizeof(parsers[0]); p++) {
+        for (size_t k = 0; k < sizeof(payloads) / sizeof(payloads[0]); k++) {
+            const unsigned char *s = (const unsigned char *)payloads[k];
+            size_t len = strlen(payloads[k]);
+            size_t steps[256];
+            uint32_t single_types = 0;
+            struct detect *d;
+            bool expected;
+
+            CU_ASSERT_PTR_NOT_NULL_FATAL(d = detect_open(parsers[p]));
+            CU_ASSERT_EQUAL(detect_start(d), 0);
+            CU_ASSERT_EQUAL(detect_add_data(d, s, len, true), 0);
+            expected = detect_has_attack(d, &single_types);
+            CU_ASSERT_EQUAL(detect_stop(d), 0);
+            CU_ASSERT_EQUAL(detect_close(d), 0);
+
+            /* Every 2-way split plus 1-byte streaming with empty and NULL chunks. */
+            for (size_t cut = 0; cut <= len; cut++) {
+                struct detect *sd;
+
+                sd = detect_open(parsers[p]);
+                CU_ASSERT_PTR_NOT_NULL_FATAL(sd);
+                CU_ASSERT_EQUAL(detect_start(sd), 0);
+                CU_ASSERT_EQUAL(detect_add_data(sd, s, cut, false), 0);
+                CU_ASSERT_EQUAL(detect_add_data(sd, NULL, 0, false), 0);
+                CU_ASSERT_EQUAL(detect_add_data(sd, s + cut, len - cut, true), 0);
+                {
+                    uint32_t st_types = 0;
+                    CU_ASSERT_EQUAL(detect_has_attack(sd, &st_types), expected);
+                    CU_ASSERT_EQUAL(st_types, single_types);
+                }
+                CU_ASSERT_EQUAL(detect_stop(sd), 0);
+                CU_ASSERT_EQUAL(detect_close(sd), 0);
+            }
+
+            for (size_t i = 0; i < len; i++) steps[i] = 1;
+            s_stream_check(parsers[p], s, len, steps, len, expected);
+        }
+    }
+    /* Exact 3-chunk regression ("ct''" | "$" | "{") that overflowed tmp_data. */
+    {
+        static const char *seq[] = {"ct''", "$", "{"};
+        for (size_t p = 0; p < sizeof(parsers) / sizeof(parsers[0]); p++) {
+            struct detect *d = detect_open(parsers[p]);
+            uint32_t t = 0;
+
+            CU_ASSERT_PTR_NOT_NULL_FATAL(d);
+            CU_ASSERT_EQUAL(detect_start(d), 0);
+            CU_ASSERT_EQUAL(detect_add_data(d, seq[0], 4, false), 0);
+            CU_ASSERT_EQUAL(detect_add_data(d, seq[1], 1, false), 0);
+            CU_ASSERT_EQUAL(detect_add_data(d, seq[2], 1, true), 0);
+            (void)detect_has_attack(d, &t);
+            CU_ASSERT_EQUAL(detect_stop(d), 0);
+            CU_ASSERT_EQUAL(detect_close(d), 0);
+        }
+    }
+    /* NULL with non-zero size must be rejected with EINVAL, never crash. */
+    {
+        struct detect *d = detect_open("sqli");
+        CU_ASSERT_PTR_NOT_NULL_FATAL(d);
+        CU_ASSERT_EQUAL(detect_start(d), 0);
+        CU_ASSERT_EQUAL(detect_add_data(d, NULL, 5, false), EINVAL);
+        CU_ASSERT_EQUAL(detect_stop(d), 0);
+        CU_ASSERT_EQUAL(detect_close(d), 0);
+    }
+    CU_ASSERT_EQUAL(detect_deinit(), 0);
 }
 
 static int
@@ -863,6 +975,7 @@ main(void)
         {"simplest",          Tsimplest         },
         {"open_after_deinit", Topen_after_deinit},
         {"init_concurrent",   Tinit_concurrent  },
+        {"stream_consistency", Tstream_bytestream_consistency},
         CU_TEST_INFO_NULL
     };
     CU_TestInfo sqli_tests[] = {
