@@ -234,6 +234,112 @@ Tstream_bytestream_consistency(void)
     CU_ASSERT_EQUAL(detect_deinit(), 0);
 }
 
+static void
+Tsqli_long_token_bypass(void)
+{
+    struct {
+        char *prefix;
+        size_t nfill;
+        char fill;
+        const char *suffix;
+        bool expect;
+    } cases[] = {
+        {NULL, 256, 'a', " union select 1", true},
+        {NULL, 257, 'a', " union select 1", true},
+        {NULL, 5000, 'a', " union select 1", true},
+        {NULL, 257, '1', " union select 1", true},
+        {NULL, 300, 'a', " OR 1=1--", true},
+        {NULL, 300, 'a', "; DROP TABLE users--", true},
+        {"union select 1 ", 300, 'a', "", true},
+        {NULL, 5000, 'a', " union select 1", true},
+    };
+
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        size_t pl = cases[i].prefix ? strlen(cases[i].prefix) : 0;
+        size_t ql = strlen(cases[i].suffix);
+        size_t total = pl + cases[i].nfill + ql;
+        char *buf = malloc(total + 1);
+        struct detect *d;
+        uint32_t types = 0;
+
+        CU_ASSERT_PTR_NOT_NULL_FATAL(buf);
+        if (pl) memcpy(buf, cases[i].prefix, pl);
+        memset(buf + pl, cases[i].fill, cases[i].nfill);
+        memcpy(buf + pl + cases[i].nfill, cases[i].suffix, ql);
+        buf[total] = 0;
+
+        CU_ASSERT_PTR_NOT_NULL_FATAL(d = detect_open("sqli"));
+        CU_ASSERT_EQUAL(detect_start(d), 0);
+        CU_ASSERT_EQUAL(detect_add_data(d, buf, total, true), 0);
+        CU_ASSERT_EQUAL(detect_has_attack(d, &types), cases[i].expect);
+        CU_ASSERT_EQUAL(detect_stop(d), 0);
+        CU_ASSERT_EQUAL(detect_close(d), 0);
+        free(buf);
+    }
+    /* Also long hex literal with keyword tail (0x + >2048 hex digits). */
+    {
+        size_t total = 2 + 5000 + strlen(" union select 1");
+        char *buf = malloc(total + 1);
+        struct detect *d;
+        uint32_t types = 0;
+
+        CU_ASSERT_PTR_NOT_NULL_FATAL(buf);
+        memcpy(buf, "0x", 2);
+        memset(buf + 2, 'a', 5000);
+        strcpy(buf + 5002, " union select 1");
+        CU_ASSERT_PTR_NOT_NULL_FATAL(d = detect_open("sqli"));
+        CU_ASSERT_EQUAL(detect_start(d), 0);
+        CU_ASSERT_EQUAL(detect_add_data(d, buf, total, true), 0);
+        CU_ASSERT_EQUAL(detect_has_attack(d, &types), true);
+        CU_ASSERT_EQUAL(detect_stop(d), 0);
+        CU_ASSERT_EQUAL(detect_close(d), 0);
+        free(buf);
+    }
+}
+
+static void
+Tbash_long_token_bypass(void)
+{
+    struct {
+        const char *prefix;
+        size_t nfill;
+        const char *suffix;
+        bool expect;
+    } cases[] = {
+        {"", 1020, "; cat /etc/passwd", true},
+        {"", 1024, "; cat /etc/passwd", true},
+        {"", 1025, "; cat /etc/passwd", true},
+        {"", 5000, "; cat /etc/passwd", true},
+        {"cat /etc/passwd ", 1025, "", true},
+        {"$", 1025, "; cat /etc/passwd", true},
+        {"${", 1025, "}; cat /etc/passwd", true},
+        {"\"", 1025, "\"; cat /etc/passwd", true},
+    };
+
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        size_t pl = strlen(cases[i].prefix);
+        size_t ql = strlen(cases[i].suffix);
+        size_t total = pl + cases[i].nfill + ql;
+        char *buf = malloc(total + 1);
+        struct detect *d;
+        uint32_t types = 0;
+
+        CU_ASSERT_PTR_NOT_NULL_FATAL(buf);
+        memcpy(buf, cases[i].prefix, pl);
+        memset(buf + pl, 'a', cases[i].nfill);
+        memcpy(buf + pl + cases[i].nfill, cases[i].suffix, ql);
+        buf[total] = 0;
+
+        CU_ASSERT_PTR_NOT_NULL_FATAL(d = detect_open("bash"));
+        CU_ASSERT_EQUAL(detect_start(d), 0);
+        CU_ASSERT_EQUAL(detect_add_data(d, buf, total, true), 0);
+        CU_ASSERT_EQUAL(detect_has_attack(d, &types), cases[i].expect);
+        CU_ASSERT_EQUAL(detect_stop(d), 0);
+        CU_ASSERT_EQUAL(detect_close(d), 0);
+        free(buf);
+    }
+}
+
 static int
 s_sqli_suite_init(void)
 {
@@ -1037,6 +1143,7 @@ main(void)
         {"comment",               Tsqli_comment                },
         {"select_list",           Tsqli_broken_from_select_list},
         {"table_name",            Tsqli_table_name             },
+        {"long_token_bypass",     Tsqli_long_token_bypass      },
         CU_TEST_INFO_NULL
     };
     CU_TestInfo bash_tests[] = {
@@ -1050,6 +1157,7 @@ main(void)
         {"substitute",  Tbash_substitute },
         {"globbing",    Tbash_globbing   },
         {"globbing_oob_regress", Tbash_globbing_oob_regress},
+        {"long_token_bypass", Tbash_long_token_bypass},
         CU_TEST_INFO_NULL
     };
     CU_TestInfo pt_tests[] = {

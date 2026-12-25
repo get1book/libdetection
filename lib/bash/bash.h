@@ -34,6 +34,7 @@ WRB_PROTOTYPE(vars_tree, var, struct detect_str *);
 
 struct bash_detect_lexer_ctx {
     unsigned inword : 1;
+    unsigned var_name_overflow : 1;
 
     struct detect_re2c re2c;
     int state;

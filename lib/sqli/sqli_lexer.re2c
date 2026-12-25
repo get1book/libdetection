@@ -180,112 +180,64 @@ sqli_get_token(
           RET(ctx, TOK_ERROR);
       }
       <NUMBER> [0-9] {
-          if (!detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1])) {
-              DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
-              goto sqli_NUMBER;
-          } else {
-              detect_buf_deinit(&ctx->lexer.buf);
-              RET(ctx, TOK_ERROR);
-          }
+          (void)detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1]);
+          DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
+          goto sqli_NUMBER;
       }
       <NUMBER> [\.] => DECIMAL {
-          if (!detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1])) {
-              DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
-              goto sqli_DECIMAL;
-          } else {
-              detect_buf_deinit(&ctx->lexer.buf);
-              RET(ctx, TOK_ERROR);
-          }
+          (void)detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1]);
+          DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
+          goto sqli_DECIMAL;
       }
       <NUMBER> [eE] => EXP {
-          if (!detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1])) {
-              DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
-              goto sqli_EXP;
-          } else {
-              detect_buf_deinit(&ctx->lexer.buf);
-              RET(ctx, TOK_ERROR);
-          }
+          (void)detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1]);
+          DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
+          goto sqli_EXP;
       }
       <NUMBER_OR_VAR> [0-9] {
-          if (!detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1])) {
-              DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
-              goto sqli_NUMBER_OR_VAR;
-          } else {
-              detect_buf_deinit(&ctx->lexer.buf);
-              RET(ctx, TOK_ERROR);
-          }
+          (void)detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1]);
+          DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
+          goto sqli_NUMBER_OR_VAR;
       }
       <NUMBER_OR_VAR> [\.] => DECIMAL {
-          if (!detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1])) {
-              DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
-              goto sqli_DECIMAL;
-          } else {
-              detect_buf_deinit(&ctx->lexer.buf);
-              RET(ctx, TOK_ERROR);
-          }
+          (void)detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1]);
+          DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
+          goto sqli_DECIMAL;
       }
       <NUMBER_OR_VAR> [eE] => EXP_OR_VAR {
-          if (!detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1])) {
-              DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
-              goto sqli_EXP_OR_VAR;
-          } else {
-              detect_buf_deinit(&ctx->lexer.buf);
-              RET(ctx, TOK_ERROR);
-          }
+          (void)detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1]);
+          DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
+          goto sqli_EXP_OR_VAR;
       }
       <NUMBER_OR_VAR> [a-dA-Df-zF-Z_@$] => VAR {
-          if (!detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1])) {
-              DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
-              goto sqli_VAR;
-          } else {
-              detect_buf_deinit(&ctx->lexer.buf);
-              RET(ctx, TOK_ERROR);
-          }
+          (void)detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1]);
+          DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
+          goto sqli_VAR;
       }
       <DECIMAL> [0-9] {
-          if (!detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1])) {
-              DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
-              goto sqli_DECIMAL;
-          } else {
-              detect_buf_deinit(&ctx->lexer.buf);
-              RET(ctx, TOK_ERROR);
-          }
+          (void)detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1]);
+          DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
+          goto sqli_DECIMAL;
       }
       <DECIMAL> [eE] => EXP {
-          if (!detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1])) {
-              DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
-              goto sqli_EXP;
-          } else {
-              detect_buf_deinit(&ctx->lexer.buf);
-              RET(ctx, TOK_ERROR);
-          }
+          (void)detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1]);
+          DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
+          goto sqli_EXP;
       }
       <EXP_OR_VAR> [0-9] => EXP {
-          if (!detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1])) {
-              DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
-              goto sqli_EXP;
-          } else {
-              detect_buf_deinit(&ctx->lexer.buf);
-              RET(ctx, TOK_ERROR);
-          }
+          (void)detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1]);
+          DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
+          goto sqli_EXP;
       }
       <EXP_OR_VAR> [a-zA-Z_@$] => VAR {
-          if (!detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1])) {
-              DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
-              goto sqli_VAR;
-          } else {
-              detect_buf_deinit(&ctx->lexer.buf);
-              RET(ctx, TOK_ERROR);
-          }
+          (void)detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1]);
+          DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
+          goto sqli_VAR;
       }
       <EXP> [0-9] {
-          if (!detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1])) {
-              DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
-              goto sqli_EXP;
-          } else {
-              detect_buf_deinit(&ctx->lexer.buf);
-              RET(ctx, TOK_ERROR);
-          }
+          (void)detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1]);
+          DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
+          goto sqli_EXP;
       }
       <EXP> [\.] => INITIAL {
           detect_buf_deinit(&ctx->lexer.buf);
@@ -303,13 +255,9 @@ sqli_get_token(
           RET_DATA(NUM, ctx, arg);
       }
       <HEXNUMBER> [0-9a-fA-F] {
-          if (!detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1])) {
-              DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
-              goto sqli_HEXNUMBER;
-          } else {
-              detect_buf_deinit(&ctx->lexer.buf);
-              RET(ctx, TOK_ERROR);
-          }
+          (void)detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1]);
+          DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
+          goto sqli_HEXNUMBER;
       }
       <HEXNUMBER> [^] => INITIAL {
           DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)--;
@@ -317,13 +265,9 @@ sqli_get_token(
           RET_DATA(NUM, ctx, arg);
       }
       <BITVALUE, QBITVALUE> [0-1] {
-          if (!detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1])) {
-              DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
-              goto yy0;
-          } else {
-              detect_buf_deinit(&ctx->lexer.buf);
-              RET(ctx, TOK_ERROR);
-          }
+          (void)detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1]);
+          DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
+          goto yy0;
       }
       <QBITVALUE> ['] => INITIAL {
           YYSETSTATE(-1);
@@ -335,13 +279,10 @@ sqli_get_token(
           RET_DATA(DATA, ctx, arg);
       }
       <VAR> [0-9a-zA-Z_@$#]|[\xC0-\xDF][\x80-\xBF] {
-          if (!detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1])) {
-              DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
-              goto sqli_VAR;
-          } else {
-              detect_buf_deinit(&ctx->lexer.buf);
-              RET(ctx, TOK_ERROR);
-          }
+          /* Truncate at maxsiz and keep scanning to token end; never emit TOK_ERROR on buffer overflow. */
+          (void)detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1]);
+          DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
+          goto sqli_VAR;
       }
       <VAR> [\.] {
           if (ctx->var_start_with_num) {
@@ -401,13 +342,9 @@ sqli_get_token(
       }
       <OPERATOR> opchar_nocomment {
   opchar_generic:
-          if (!detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1])) {
-              DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
-              goto sqli_OPERATOR;
-          } else {
-              detect_buf_deinit(&ctx->lexer.buf);
-              RET(ctx, TOK_ERROR);
-          }
+          (void)detect_buf_add_char(&ctx->lexer.buf, DETECT_RE2C_YYCURSOR(&ctx->lexer.re2c)[-1]);
+          DETECT_RE2C_UNUSED_BEFORE(&ctx->lexer.re2c);
+          goto sqli_OPERATOR;
       }
       <OPERATOR> '-' {
           assert(ctx->lexer.buf.data.len > 0);
