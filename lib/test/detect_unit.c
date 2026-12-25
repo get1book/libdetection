@@ -797,6 +797,39 @@ Tbash_globbing(void)
 }
 
 static void
+Tbash_globbing_oob_regress(void)
+{
+    /* Regression test for out-of-bounds memrchr(start, '}', s_len) in the
+     * curly-brace expansion loop: strings with braces followed by stray '}'
+     * or '{' outside the closing brace used to read past the token buffer,
+     * compute a negative length and corrupt the heap in memcpy(). */
+    s_bash_not_attacks(
+        {CSTR_LEN("{\"invoke_info\":{\"pos_1\":[{}],\"pos_2\":[{}],\"pos_3\":[{}]}}")},
+        {CSTR_LEN("{\"}\"}{\"\",\"{\"}{,")},
+        {CSTR_LEN("a{b,c}}d")},
+        {CSTR_LEN("prefix{a,b}suffix{unclosed")},
+    );
+
+    const char *inputs[] = {
+        "{\"}\"}{\"\",\"{\"}{,",
+        "\"}{},{\"{{{{{\"{\"{{{{\"{{{{{{\"",
+        "a{b,{c,d}}e",
+        "{{,x}",
+        "}{\"a\":1},{\"b\":[{},{}]}{\"c\":\"}\",\"d\":\"{\"}",
+    };
+    for (size_t i = 0; i < sizeof(inputs) / sizeof(inputs[0]); i++) {
+        struct detect *d = detect_open("bash");
+        CU_ASSERT_PTR_NOT_NULL_FATAL(d);
+        CU_ASSERT_EQUAL(detect_start(d), 0);
+        CU_ASSERT_EQUAL(detect_add_data(d, inputs[i], strlen(inputs[i]), true), 0);
+        uint32_t types = 0;
+        (void)detect_has_attack(d, &types);
+        CU_ASSERT_EQUAL(detect_stop(d), 0);
+        CU_ASSERT_EQUAL(detect_close(d), 0);
+    }
+}
+
+static void
 Tpt_boot_ini(void)
 {
     s_pt_attacks(
@@ -903,6 +936,7 @@ main(void)
         {"inj",         Tbash_inj        },
         {"substitute",  Tbash_substitute },
         {"globbing",    Tbash_globbing   },
+        {"globbing_oob_regress", Tbash_globbing_oob_regress},
         CU_TEST_INFO_NULL
     };
     CU_TestInfo pt_tests[] = {
